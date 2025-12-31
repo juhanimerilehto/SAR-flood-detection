@@ -1,0 +1,23 @@
+name: rapid-flood-map
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  # Python version
+  - python=3.11
+  
+  # Geospatial stack
+  - gdal>=3.7
+  - rasterio>=1.3
+  - geopandas
+  - shapely
+  - pyproj
+  - numpy
+  - scikit-image
+  - tqdm
+  
+  # Network / API helpers
+  - pip
+  - pip:
+    - sentinelsat>=1.0
+    - boto3   # optional if you switch to AWS Open Data downloads
