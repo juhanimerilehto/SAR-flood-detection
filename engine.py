@@ -1,6 +1,7 @@
 """Aligned SAR change measurement, rendering and local GeoTIFF export."""
 
 import base64
+import hashlib
 from io import BytesIO
 import json
 import math
@@ -48,11 +49,11 @@ def _load(path, grid, binary=False):
             raise ValueError(
                 f"{path.name} requires scale or offset correction before use."
             )
-        unit = src.units[0] or src.tags().get("units")
-        if (
-            not binary
-            and unit
-            and unit.strip().lower() not in ("db", "decibel", "decibels")
+        tags = src.tags()
+        units = [src.units[0], src.tags(1).get("units"), tags.get("units")]
+        if not binary and any(
+            unit and unit.strip().lower() not in ("db", "decibel", "decibels")
+            for unit in units
         ):
             raise ValueError(f"{path.name} must contain calibrated dB data.")
         if src.dtypes[0].startswith("complex"):
@@ -67,7 +68,31 @@ def _load(path, grid, binary=False):
         if binary and not np.isin(arr.data[valid], [0, 1]).all():
             raise ValueError(f"{path.name} must be a binary mask with 0 and 1.")
         values = np.where(valid, arr.data, 0).astype(bool if binary else np.float64)
-        return values, valid, current
+        return values, valid, current, tags.get("source", "")
+
+
+def _is_muonio(root, paths, sources):
+    """Only attach dates and source credits to the verified example inputs."""
+    manifest = root / "provenance.json"
+    if not manifest.is_file() or "EMSR441 AOI02 MONIT04" not in sources.get(
+        "reference", ""
+    ):
+        return False
+    try:
+        info = json.loads(manifest.read_text(encoding="utf-8-sig"))
+        if info["municipality"]["name"] != "Muonio" or "municipality" not in paths:
+            return False
+        if not sources["peak"].startswith("S1B_IW_GRDH_1SDV_20200609T044726"):
+            return False
+        for path in map(Path, paths.values()):
+            if (
+                hashlib.sha256(path.read_bytes()).hexdigest()
+                != info["sha256"][path.name]
+            ):
+                return False
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return True
 
 
 def _png(image):
@@ -131,14 +156,20 @@ def run(a: dict, data: Path) -> dict:
     change = float(a.get("change", 3))
     if not np.isfinite([threshold, change]).all() or change < 0:
         raise ValueError("Use finite dB values and a nonnegative minimum drop.")
+    dates = ("pre", "peak", "post")
+    explicit = any(a.get(k) for k in dates)
+    if explicit and not a.get("path") and not all(a.get(k) for k in dates):
+        raise ValueError(
+            "Supply pre, peak and post together or specify a path for the other dates."
+        )
     root = Path(a.get("path") or data).expanduser()
     grid = None
     valid = None
-    raw, paths = {}, {}
-    for key in ("pre", "peak", "post"):
+    raw, paths, sources = {}, {}, {}
+    for key in dates:
         path = Path(a.get(key) or root / (key + ".tif")).expanduser()
         paths[key] = str(path.resolve())
-        scene, mask, current = _load(path, grid)
+        scene, mask, current, sources[key] = _load(path, grid)
         valid = mask if grid is None else valid & mask
         grid = current
         raw[key] = scene
@@ -193,7 +224,6 @@ def run(a: dict, data: Path) -> dict:
         "Uncertainty shows sensitivity to the three water thresholds. It is not a probability.",
     ]
     # Custom scenes must never pick up the example labels implicitly.
-    explicit = any(a.get(k) for k in ("pre", "peak", "post"))
     optional = {}
     for key, filename in (
         ("reference", "reference.tif"),
@@ -203,12 +233,14 @@ def run(a: dict, data: Path) -> dict:
         if not a.get(key) and (explicit or not path.exists()):
             continue
         paths[key] = str(path.resolve())
-        values, mask, _ = _load(path, grid, binary=True)
+        values, mask, _, sources[key] = _load(path, grid, binary=True)
         common = valid & mask
         if not common.any():
             raise ValueError(f"No valid overlap with {key}.")
         optional[key] = (values, common)
 
+    custom = explicit or any(a.get(k) for k in ("path", "reference", "municipality"))
+    is_muonio = not custom and _is_muonio(root, paths, sources)
     if "municipality" in optional:
         zone, covered = optional["municipality"]
         inside = zone & covered
@@ -247,10 +279,16 @@ def run(a: dict, data: Path) -> dict:
         )
         if "municipality" in optional:
             metrics["municipality_reference_ha"] = ha(inside & covered & ref)
-        notes.append(
-            "Reference metrics measure agreement. The Muonio EMS map shares the event radar acquisition."
-        )
+        if is_muonio:
+            notes.append(
+                "Reference metrics measure agreement. The Muonio EMS map shares the event radar acquisition."
+            )
+        else:
+            notes.append(
+                "Reference metrics measure agreement. Verify independence and acquisition dates before interpreting them."
+            )
     report = dict(
+        is_muonio=is_muonio,
         width=width,
         height=height,
         crs=crs.to_string(),

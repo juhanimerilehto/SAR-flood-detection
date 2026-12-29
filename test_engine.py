@@ -104,6 +104,8 @@ class Synthetic(unittest.TestCase):
     def test_reference_not_used_as_predictor(self):
         self.save("reference", np.zeros_like(self.pre))
         first = run({}, self.root)
+        self.assertIs(first["is_muonio"], False)
+        self.assertNotIn("Muonio EMS", " ".join(first["warnings"]))
         labels = (self.event != self.pre).astype(float)
         labels[10, 12] = -9999
         self.save("reference", labels)
@@ -113,6 +115,17 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(second["metrics"]["tp"], 99)
         self.assertEqual(second["metrics"]["f1"], 1)
         self.assertEqual(second["metrics"]["scored_ha"], 5.75)
+
+    def test_non_db_band_tag_in_both_pipelines(self):
+        from run_pipeline import aligned
+
+        peak = self.root / "peak.tif"
+        with rasterio.open(peak, "r+") as dst:
+            dst.update_tags(1, units="linear")
+        with self.assertRaisesRegex(ValueError, "calibrated"):
+            run({}, self.root)
+        with self.assertRaisesRegex(ValueError, "calibrated"):
+            aligned(peak)
 
     def test_invalid_grids_and_values(self):
         for options in [
@@ -148,6 +161,31 @@ class Synthetic(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             run({"path": self.root / "absent"}, DATA)
 
+    def test_individual_dates_need_a_complete_series_or_explicit_folder(self):
+        self.save("other", self.pre)
+        override = self.root / "other.tif"
+        for request in [
+            {"peak": override},
+            {"pre": self.root / "pre.tif", "peak": override, "post": ""},
+        ]:
+            with (
+                self.subTest(request=request),
+                self.assertRaisesRegex(ValueError, "pre, peak and post"),
+            ):
+                run(request, self.root)
+        self.save("reference", np.zeros_like(self.pre))
+        for request in [
+            {"path": self.root, "peak": override},
+            {
+                "pre": self.root / "pre.tif",
+                "peak": override,
+                "post": self.root / "post.tif",
+            },
+        ]:
+            result = run(request, self.root / "unavailable")
+            self.assertEqual(result["metrics"]["new_ha"], 0)
+            self.assertIsNone(result["metrics"]["reference_ha"])
+
     def test_near_threshold_and_remaining(self):
         self.event[9:19, 9:19] = -17.5
         self.save("peak", self.event)
@@ -159,14 +197,22 @@ class Synthetic(unittest.TestCase):
         self.assertEqual(run({"change": 10}, self.root)["metrics"]["new_ha"], 0)
 
 
+@unittest.skipUnless(
+    (DATA / "provenance.json").is_file(), "Muonio reference is not installed"
+)
 class Muonio(unittest.TestCase):
     def test_ems_replay(self):
         r = run({}, DATA)
+        self.assertIs(r["is_muonio"], True)
+        override = run({"path": DATA}, DATA)
+        self.assertIs(override["is_muonio"], False)
+        self.assertNotIn("Muonio EMS", " ".join(override["warnings"]))
         m = r["metrics"]
         self.assertEqual(r["crs"], "EPSG:32635")
         self.assertEqual(r["pixel_ha"], 0.01)
         self.assertEqual(m["valid_pixels"], 864**2)
         self.assertEqual(m["reference_ha"], 255.66)
+        self.assertIn("Muonio EMS", " ".join(r["warnings"]))
         self.assertEqual(m["municipality_valid_ha"], 5203.78)
         self.assertEqual(m["municipality_reference_ha"], 137.91)
         self.assertEqual(m["new_ha"], 228.20)

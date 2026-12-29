@@ -73,3 +73,7 @@ diagnostic_results/
 # Keep specific documentation images if needed
 !docs/**/*.png
 !docs/**/*.jpg
+
+/.example-data/
+/outputs/
+/models/

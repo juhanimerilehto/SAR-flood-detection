@@ -23,9 +23,9 @@ function show() {
     img.hidden = keys[k] ? !$("#l-" + k).checked : split ? !["peak", "pre"].includes(k) : day !== k;
     img.style.clipPath = split && k !== "pre" ? crop : "none";
   });
-  const dates = params?.path
-    ? ["Before", "Event", "Later"]
-    : ["28 May 2020", "09 Jun 2020", "21 Jun 2020"];
+  const dates = data?.is_muonio
+    ? ["28 May 2020", "09 Jun 2020", "21 Jun 2020"]
+    : ["Before", "Event", "Later"];
   $("#caption").textContent = split
     ? dates.slice(0, 2).join(" → ")
     : dates[["pre", "peak", "post"].indexOf(day)];
@@ -40,14 +40,15 @@ $$("#dates button").forEach(
 );
 function paint() {
   const { metrics: m, width, height, images, colors, threshold, change, transform: t } = data;
-  $("#source").textContent = params.path ? "Local raster series" : "Sentinel-1B · VV · orbit 51";
-  $("#area").textContent = params.path ? "Change map" : "Muonio River";
-  $("#credits").hidden = !!params.path;
+  $("#source").textContent = data.is_muonio ? "Sentinel-1B · VV · orbit 51" : "Local raster series";
+  $("#area").textContent = data.is_muonio ? "Muonio River" : "Change map";
+  $("#credits").hidden = !data.is_muonio;
   $("#stamp").textContent = threshold + " dB / Δ " + change + " dB";
   $("#coords").textContent =
     width + " × " + height + " · " + data.crs + " · " + num(m.excluded_pixels) + " excluded";
-  $("#map").style.aspectRatio = width + "/" + height;
   const metres = Math.hypot(t[0], t[3]) * width;
+  const verticalMetres = Math.hypot(t[1], t[4]) * height;
+  $("#map").style.aspectRatio = metres + "/" + verticalMetres;
   let length = 10 ** Math.floor(Math.log10(metres / 4));
   $("#scale").style.width = (length / metres) * 100 + "%";
   $("#scale").textContent = length >= 1000 ? num(length / 1000) + " km" : num(length) + " m";
@@ -83,7 +84,7 @@ function paint() {
     ["Still wet later", m.remaining_ha],
     ["Sensitive to threshold", m.uncertain_ha],
     ["Valid area", m.valid_ha],
-    [params.path ? "Within boundary" : "Within Muonio · new", m.muonio_ha],
+    [data.is_muonio ? "Within Muonio · new" : "Within boundary", m.muonio_ha],
   ]
     .map(([k, v]) => '<div class="between"><span>' + k + "</span><b>" + ha(v) + "</b></div>")
     .join("");

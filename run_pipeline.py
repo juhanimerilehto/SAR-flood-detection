@@ -19,11 +19,10 @@ def aligned(path, grid=None, labels=False):
             raise ValueError(f"{path} lacks reliable georeferencing")
         if src.count != 1 or src.dtypes[0].startswith("complex"):
             raise ValueError(f"{path} must have one real-valued band")
-        unit = src.units[0] or src.tags().get("units")
-        if (
-            not labels
-            and unit
-            and unit.strip().lower() not in ("db", "decibel", "decibels")
+        units = [src.units[0], src.tags(1).get("units"), src.tags().get("units")]
+        if not labels and any(
+            unit and unit.strip().lower() not in ("db", "decibel", "decibels")
+            for unit in units
         ):
             raise ValueError(f"{path} must contain calibrated dB measurements")
         if src.scales[0] != 1 or src.offsets[0] != 0:

@@ -29,3 +29,5 @@ Synthetic 10×10 wet pixels at 10 m equal one hectare. Reject invalid alignment,
 
 Retain attribution and source-specific notices. Do not publish external data, private inputs or model weights as code.
 Current status · Partially verified. Obtain independent labels and a longer dry-season baseline. Treat this as a sensitivity study. The single-date ICEYE path has synthetic checks only.
+
+Review build · Keep large files, private sources and full study inputs separate. Use the new-gen review branch without changing the existing default branch.

@@ -1,10 +1,16 @@
-# Local research edition
+# Finnish Flood Observatory
 
-[Launch and validation guide](STUDIO.md) · [Plan](PLAN.md)
+Compare three aligned radar scenes, swipe between the first two, toggle change layers and export real georeferenced masks. The reference is reserved for scoring.
+
+[Start with the current release](STUDIO.md#first-run-from-github) · [Validation](STUDIO.md#evidence-and-limits) · [Plan](PLAN.md)
 
 ![Preview](docs/preview.png)
 
 ---
+
+## Historical documentation
+
+The material below describes the original project. Use [the current guide](STUDIO.md) for the local edition.
 
 # Rapid Flood Map
 
@@ -145,4 +151,3 @@ Optional Dependencies:
 - Environmental impact analysis
 - Satellite imagery validation and calibration studies
 - Geospatial data processing research
-
