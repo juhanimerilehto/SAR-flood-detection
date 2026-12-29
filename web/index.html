@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Finnish Flood Observatory</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="bar">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">≋</div>
+          Finnish Flood Observatory
+        </div>
+        <span class="quiet" id="status" role="status">Starting…</span>
+        <button hidden id="stop">Stop</button>
+        <button hidden id="lang">FI</button>
+      </div>
+    </header>
+    <main class="stack">
+      <div class="between">
+        <div>
+          <div class="label" id="source">Sentinel-1B · VV · orbit 51</div>
+          <h1 id="area">Muonio River</h1>
+        </div>
+        <div class="row">
+          <button id="save" disabled>Save metrics ↓</button>
+          <button id="write" disabled>Export GeoTIFFs ↗</button>
+        </div>
+      </div>
+      <div class="charts">
+        <article class="panel stack">
+          <div id="dates" class="row">
+            <button data-day="pre">Before</button>
+            <button data-day="peak" class="selected">Event</button>
+            <button data-day="post">Later</button>
+            <button data-day="split">Swipe</button>
+          </div>
+          <div id="map" role="img" aria-label="Radar comparison and water extent">
+            <div id="atlas"></div>
+            <span id="caption" class="mono"></span>
+            <span id="scale"></span>
+            <div id="line" hidden></div>
+          </div>
+          <label id="split" hidden>
+            Before on left · event on right
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value="50"
+              aria-label="Swipe across event image"
+            />
+          </label>
+          <div class="row" id="legend"></div>
+          <div class="between minor">
+            <span id="coords"></span>
+            <span>Overlay dates stay fixed</span>
+          </div>
+        </article>
+        <aside class="stack">
+          <section class="panel stack">
+            <div class="between">
+              <h2>Water extent</h2>
+              <span class="pill" id="stamp">Calculating…</span>
+            </div>
+            <div>
+              <div class="label">Newly wet · entire crop</div>
+              <strong id="newha">…</strong>
+            </div>
+            <div id="stats"></div>
+          </section>
+          <section class="panel stack">
+            <h2>Detection settings</h2>
+            <label>
+              Water threshold · dB
+              <input id="thr" type="number" step=".5" value="-17" />
+            </label>
+            <label>
+              Minimum drop · dB
+              <input id="drop" type="number" min="0" step=".5" value="3" />
+            </label>
+            <details>
+              <summary>Local raster folder</summary>
+              <p class="minor">
+                Aligned calibrated dB rasters named pre.tif, peak.tif and post.tif. Leave blank for
+                the example.
+              </p>
+              <input id="path" aria-label="Local folder" placeholder="Folder on this computer" />
+            </details>
+            <button id="go" class="primary">Recalculate</button>
+            <div id="bars" class="stack"></div>
+          </section>
+        </aside>
+      </div>
+      <section class="panel stack">
+        <h2>Reference agreement</h2>
+        <div class="row" id="agreement"></div>
+        <div class="minor" id="notes"></div>
+        <p class="minor" id="credits">
+          Contains modified Copernicus Sentinel data (2020) · EMSR441 AOI02 MONIT04 · Statistics
+          Finland 2020, CC BY 4.0
+        </p>
+      </section>
+      <p id="output" class="break" role="status"></p>
+    </main>
+    <div id="error" class="note between" role="alert" hidden>
+      <span class="grow" id="message"></span>
+      <button id="dismiss">OK</button>
+    </div>
+    <script src="/shared.js"></script>
+    <script src="/ui.js"></script>
+  </body>
+</html>

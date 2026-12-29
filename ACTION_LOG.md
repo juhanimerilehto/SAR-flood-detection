@@ -1,3 +1,4 @@
 # Local action log
 
 - 2026-12-29 19:55:12 UTC · Started from 3edef7cb87f4891314327e393c4678aff810e1f0. Source revisions and validation criteria are in PLAN.md. Next, implement and test the core workflow.
+- 2026-12-29 19:58:44 UTC · Implemented and exercised local app, engine, CLI and tests. Twelve tests passed including 100 ten-metre pixels equalling one hectare, stable dry and wet controls, invalid registration and legacy sensor inputs. Muonio replay at −17 dB with a 3 dB drop detected 228.20 ha new and 69.59 ha still wet. Inside the municipal crop 132.51 ha compared with 137.91 ha in EMS. Whole-crop agreement F1 0.493 and IoU 0.327. The reference shares the event radar. ±1 dB changes the estimate to 197.60–240.80 ha. Next, Obtain independent labels and a longer dry-season baseline. Treat this as a sensitivity study. The single-date ICEYE path has synthetic checks only.

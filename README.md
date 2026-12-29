@@ -1,3 +1,11 @@
+# Local research edition
+
+[Launch and validation guide](STUDIO.md) · [Plan](PLAN.md)
+
+![Preview](docs/preview.png)
+
+---
+
 # Rapid Flood Map
 
 > **Author:** [@juhanimerilehto](https://github.com/juhanimerilehto)
@@ -137,3 +145,4 @@ Optional Dependencies:
 - Environmental impact analysis
 - Satellite imagery validation and calibration studies
 - Geospatial data processing research
+

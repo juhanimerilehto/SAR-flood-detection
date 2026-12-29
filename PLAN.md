@@ -28,3 +28,4 @@ Synthetic 10×10 wet pixels at 10 m equal one hectare. Reject invalid alignment,
 - [paikkatieto-kunnat-suomi](https://github.com/juhanimerilehto/paikkatieto-kunnat-suomi/tree/6e68f78297b10395f27f1f9bcb3161a67f9370c9) · main · `6e68f78297b10395f27f1f9bcb3161a67f9370c9`
 
 Retain attribution and source-specific notices. Do not publish external data, private inputs or model weights as code.
+Current status · Partially verified. Obtain independent labels and a longer dry-season baseline. Treat this as a sensitivity study. The single-date ICEYE path has synthetic checks only.
